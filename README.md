@@ -16,6 +16,14 @@ see [http://www.biwascheme.org/](http://www.biwascheme.org/)
 
 (Or you can just copy the file from [`./release`](release/).)
 
+`release/biwascheme-latest.js` and `release/biwascheme-latest-min.js` are
+copies of the latest release, so a page that loads one of them does not need
+updating for each release:
+
+```html
+<script src="https://www.biwascheme.org/release/biwascheme-latest-min.js"></script>
+```
+
 ## How to use
 
 Just load biwascheme.js (or biwascheme-min.js) and write Scheme code.
