@@ -2,7 +2,7 @@
 
 1. Edit CHANGELOG.md
 1. Edit package.json
-1. Create release/biwascheme-x.y.z.js by
+1. Create release/biwascheme-x.y.z.js and update release/biwascheme-latest.js by
   - $ npm run prepare-release
 1. Rebuild website
   - $ make website -B
