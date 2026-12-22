@@ -45,7 +45,7 @@ define_libfunc("js-call", 1, null, function(ar){
 define_libfunc("js-invoke", 2, null, function(ar){
   var js_obj = ar.shift();
   var func_name = ar.shift();
-  if(!typeof func_name === "string"){
+  if(typeof func_name !== "string"){
     assert_symbol(func_name);
     func_name = func_name.name;
   }
