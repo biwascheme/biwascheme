@@ -368,6 +368,29 @@ describe("Parser", () => {
     })
   })
 
+  describe("string", () => {
+    test("ends with a backslash", () => {
+      expect(Parser.parse('"a\\\\" "b"')).toEqual(["a\\", "b"]);
+    })
+
+    test("escaped double quote", () => {
+      expect(parse('"a\\"b"')).toBe('a"b');
+    })
+
+    test("escaped backslash before other escapes", () => {
+      expect(parse('"\\\\x41; \\\\n"')).toBe("\\x41; \\n");
+      expect(parse('"\\\\\n a"')).toBe("\\\n a");
+    })
+
+    test("escaped newline", () => {
+      expect(parse('"a\\  \n  b"')).toBe("ab");
+    })
+
+    test("unterminated", () => {
+      expect(() => parse('"a\\"')).toThrow(Parser.Unterminated);
+    })
+  })
+
   describe("Parser.parse", () => {
     test("multiple expressions", () => {
       expect(Parser.parse("1 2 3")).toEqual([1, 2, 3]);

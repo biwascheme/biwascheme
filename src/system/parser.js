@@ -570,10 +570,11 @@ class Parser {
 
   // Parse a string literal after the first `"`
   _parseString() {
-    const m = this.match(/^((\\"|[^"])*)"/);
+    const m = this.match(/^((\\[^]|[^"\\])*)"/);
     if (m) {
       this.i += m[0].length;
-      const s = m[1].replaceAll(/\\\s*\n\s*/g, "");
+      // Remove escaped newlines (skipping over `\\`)
+      const s = m[1].replaceAll(/\\\s*\n\s*|\\[^]/g, e => /^\\\s*\n/.test(e) ? "" : e);
       return this._replaceEscapedChars(s);
     } else {
       throw new Unterminated("invalid string literal", this.rest())
@@ -582,7 +583,7 @@ class Parser {
 
   // Parse a symbol enclosed with `|` after the first `|`
   _parseEnclosedSymbol() {
-    const m = this.match(/^((\\\||[^\|])*)\|/);
+    const m = this.match(/^((\\[^]|[^\|\\])*)\|/);
     if (m) {
       this.i += m[0].length;
       return Sym(this._replaceEscapedChars(m[1]));
@@ -591,11 +592,11 @@ class Parser {
     }
   }
 
-  // Replace `\n`, `\t`, `\x1234`, etc. in `s`
+  // Replace `\n`, `\t`, `\x1234;`, etc. in `s`.
+  // Done in one pass so that the character after `\\` is left as is
   _replaceEscapedChars(s) {
-    return s
-      .replaceAll(/\\x([0-9a-f]+);/ig, (_, n) => String.fromCharCode(parseInt(n, 16)))
-      .replaceAll(/\\(.)/g, (_, c) => ESCAPE_SEQUENCES[c] || c);
+    return s.replaceAll(/\\(?:x([0-9a-f]+);|(.))/ig, (_, n, c) =>
+      n ? String.fromCharCode(parseInt(n, 16)) : ESCAPE_SEQUENCES[c] || c);
   }
 
   // Parse a number or an identifier.
