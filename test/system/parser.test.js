@@ -410,6 +410,17 @@ describe("Parser", () => {
     })
   })
 
+  describe("vector", () => {
+    test("space before the closing paren", () => {
+      expect(parse("#(1 2 )")).toEqual([1, 2]);
+    })
+
+    test("unterminated", () => {
+      expect(() => parse("#(1 2")).toThrow(Parser.Unterminated);
+      expect(() => parse("#(1 2 ")).toThrow(Parser.Unterminated);
+    })
+  })
+
   describe("Parser.parse", () => {
     test("multiple expressions", () => {
       expect(Parser.parse("1 2 3")).toEqual([1, 2, 3]);

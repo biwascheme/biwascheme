@@ -360,12 +360,14 @@ class Parser {
   _parseVector() {
     const begin = this.i;
     const arr = [];
-    loop: while (this.i < this.txt.length) {
+    while (true) {
       this._skipAtmosphere();
       switch (this.txt[this.i]) {
+        case undefined:
+          throw new Unterminated("found EOS in vector", this.from(begin));
         case ")":
           this.i++;
-          break loop;
+          return arr;
         case "]":
         case "}":
           throw new BiwaError("extra close paren", this.rest());
@@ -374,7 +376,6 @@ class Parser {
           break;
       }
     }
-    return arr;
   }
 
   // Parse a number prefixed with `#i`, `#b`, etc.
