@@ -1,5 +1,17 @@
 import { ev, ew } from "../helper.js"
 
+describe('6.13.2 Input', () => {
+  test('read returns the next object each time', () => {
+    ew('(let* ((p (open-input-string "(a b) 42 \\"s\\" foo ")) \
+               (a (read p)) (b (read p)) (c (read p)) (d (read p))) \
+          (list a b c d (eof-object? (read p))))')
+      .toBe('((a b) 42 "s" foo #t)');
+  })
+  test('read from an empty string', () => {
+    ev('(eof-object? (read (open-input-string "")))').toBe(true);
+  })
+})
+
 describe('4.2.8 Quasiquotation', () => {
   test('simple', () => {
     ew("`(list ,(+ 1 2) 4)").toBe("(list 3 4)");
