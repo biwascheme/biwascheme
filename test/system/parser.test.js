@@ -44,6 +44,11 @@ describe("Parser", () => {
       expect(parse("#(#| #| inner |# outer |# 1)")).toEqual([1]);
     })
 
+    test("nested block comment (not at the beginning)", () => {
+      expect(parse("#(1 #| outer #| inner |# outer |# 2)")).toEqual([1, 2]);
+      expect(() => parse("#| #| |#")).toThrow(Parser.Unterminated);
+    })
+
     test("unterminated block comment", () => {
       expect(() => parse("#| oops")).toThrow(Parser.Unterminated);
     })

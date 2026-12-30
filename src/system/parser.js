@@ -287,24 +287,13 @@ class Parser {
   // `#|` must be consumed beforehand
   _skipBlockComment() {
     let level = 1;
-    while (this.i < this.txt.length) {
-      const mEnd = this.match(/\|#/);
-      if (mEnd === null) {
-        break;
-      }
-      // Check nested comment
-      const mBegin = /#\|/.exec(this.txt.slice(this.i, mEnd.index));
-      if (mBegin) {
-        level++;
-        this.i += mBegin.index + "#|".length;
-        continue;
-      } else {
-        this.i += mEnd.index + "|#".length;
-        level--;
-        if (level == 0) {
-          // Found matching `|#` for all `#|`s.
-          return;
-        }
+    let m;
+    while ((m = this.match(/#\||\|#/)) !== null) {
+      this.i += m.index + m[0].length;
+      level += (m[0] == "#|" ? 1 : -1);
+      if (level == 0) {
+        // Found matching `|#` for all `#|`s.
+        return;
       }
     }
     throw new Unterminated("unterminated block comment (`|#` not found)", this.rest());
