@@ -3521,13 +3521,19 @@ define_libfunc("make-parameter", 1, 2, function(ar, intp){
   // A parameter is represented by a JS function.
   // (parameterObj)   ;=> Return the current value
   // (parameterObj v) ;=> Set v as the value and return the original value
+  // For `parameterize`:
+  // (parameterObj v #t) ;=> Return the converted v (does not set it)
+  // (parameterObj v #f) ;=> Same as (parameterObj v) but without the conversion
   const parameterObj = function(ar2) {
     if (ar2.length == 0) { // Get
       return currentValue;
     }
+    else if (ar2[1] === true) { // Convert
+      return converter ? new Call(converter, [ar2[0]]) : ar2[0];
+    }
     else { // Set
       const origValue = currentValue;
-      if (converter) {
+      if (converter && ar2[1] !== false) {
         return new Call(converter, [ar2[0]], ar3 => {
           currentValue = ar3[0];
           return origValue;
@@ -3541,8 +3547,8 @@ define_libfunc("make-parameter", 1, 2, function(ar, intp){
   };
 
   if (converter) {
-    return new Call(converter, [ar[0]], initialValue => {
-      currentValue = initialValue;
+    return new Call(converter, [ar[0]], ar3 => {
+      currentValue = ar3[0];
       return parameterObj;
     });
   }
@@ -3558,16 +3564,16 @@ define_syntax("parameterize", function(x){
   const inits = x.cdr.car.to_array();
   const body = x.cdr.cdr;
   const tmpNames = inits.map(() => gensym());
-  // (let ((tmp0 val0) (tmp1 val1) ...)
+  // (let ((tmp0 (param0 val0 #t)) (tmp1 (param1 val1 #t)) ...)
   //   (dynamic-wind
-  //     (lambda () (begin (set! tmp0 (param0 tmp0))) ...)
+  //     (lambda () (begin (set! tmp0 (param0 tmp0 #f))) ...)
   //     (lambda () body ...)
-  //     (lambda () (begin (set! tmp0 (param0 tmp0))) ...)))
+  //     (lambda () (begin (set! tmp0 (param0 tmp0 #f))) ...)))
   const givenValues = List(...inits.map((item, i) =>
-    List(tmpNames[i], item.cdr.car)
+    List(tmpNames[i], List(item.car, item.cdr.car, true))
   ));
   const updateValues = Cons(Sym("begin"), List(...inits.map((item, i) =>
-    List(Sym("set!"), tmpNames[i], List(item.car, tmpNames[i]))
+    List(Sym("set!"), tmpNames[i], List(item.car, tmpNames[i], false))
   )));
   
   const before = List(Sym("lambda"), nil, updateValues);
