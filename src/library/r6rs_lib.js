@@ -16,6 +16,7 @@ import { Hashtable } from "../system/hashtable.js"
 import Interpreter from "../system/interpreter.js"
 import { Complex, Rational, isNumber, isComplex, isReal, isRational, isInteger } from "../system/number.js"
 import { Pair, List, isPair, isList, array_to_list, deep_array_to_list, Cons } from "../system/pair.js"
+import Parser from "../system/parser.js"
 import { Port, eof } from "../system/port.js"
 import { BiwaPromise } from "../system/promise.js"
 import { Record, isRecord, assert_record, assert_record_td, assert_record_cd } from "../system/record.js"
@@ -2714,7 +2715,11 @@ define_libfunc("read", 0, 1, function(ar){
   assert_port(port);
 
   return port.get_string(function(str){
-    return Interpreter.read(str); 
+    const parser = new Parser(str);
+    const obj = parser.getObject();
+    // The next call of `read` continues after this object
+    if (port instanceof Port.StringInput) port.str = parser.rest();
+    return obj === Parser.EOS ? eof : obj;
   });
 })
 
