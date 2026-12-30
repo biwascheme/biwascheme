@@ -28,6 +28,10 @@ describe("Parser", () => {
       expect(parse("#(1\t2)")).toEqual([1, 2]);
     })
 
+    test("carriage return and form feed", () => {
+      expect(Parser.parse("(1\r\n2)\r\n\f3\r\n")).toEqual([List(1, 2), 3]);
+    })
+
     test("line comment", () => {
       expect(parse("#(1; comment\n 2)")).toEqual([1, 2]);
     })

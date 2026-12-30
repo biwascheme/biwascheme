@@ -245,6 +245,8 @@ class Parser {
         case " ":
         case "\t":
         case "\n":
+        case "\r":
+        case "\f":
           this.i++;
           break;
 
