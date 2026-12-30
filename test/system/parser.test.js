@@ -28,6 +28,10 @@ describe("Parser", () => {
       expect(parse("#(1\t2)")).toEqual([1, 2]);
     })
 
+    test("carriage return and form feed", () => {
+      expect(Parser.parse("(1\r\n2)\r\n\f3\r\n")).toEqual([List(1, 2), 3]);
+    })
+
     test("line comment", () => {
       expect(parse("#(1; comment\n 2)")).toEqual([1, 2]);
     })
@@ -38,6 +42,11 @@ describe("Parser", () => {
 
     test("nested block comment", () => {
       expect(parse("#(#| #| inner |# outer |# 1)")).toEqual([1]);
+    })
+
+    test("nested block comment (not at the beginning)", () => {
+      expect(parse("#(1 #| outer #| inner |# outer |# 2)")).toEqual([1, 2]);
+      expect(() => parse("#| #| |#")).toThrow(Parser.Unterminated);
     })
 
     test("unterminated block comment", () => {
@@ -365,6 +374,50 @@ describe("Parser", () => {
 
     test("unterminated", () => {
       expect(() => parse("|foo")).toThrow(Parser.Unterminated);
+    })
+  })
+
+  describe("string", () => {
+    test("ends with a backslash", () => {
+      expect(Parser.parse('"a\\\\" "b"')).toEqual(["a\\", "b"]);
+    })
+
+    test("escaped double quote", () => {
+      expect(parse('"a\\"b"')).toBe('a"b');
+    })
+
+    test("escaped backslash before other escapes", () => {
+      expect(parse('"\\\\x41; \\\\n"')).toBe("\\x41; \\n");
+      expect(parse('"\\\\\n a"')).toBe("\\\n a");
+    })
+
+    test("escaped newline", () => {
+      expect(parse('"a\\  \n  b"')).toBe("ab");
+    })
+
+    test("unterminated", () => {
+      expect(() => parse('"a\\"')).toThrow(Parser.Unterminated);
+    })
+  })
+
+  describe("decimal without integer part", () => {
+    test("signed", () => {
+      expect(Parser.parse("-.5 +.5 .5 -.5e1")).toEqual([-0.5, 0.5, 0.5, -5]);
+    })
+
+    test("symbols", () => {
+      expect(Parser.parse("- + ... -.a")).toEqual([Sym("-"), Sym("+"), Sym("..."), Sym("-.a")]);
+    })
+  })
+
+  describe("vector", () => {
+    test("space before the closing paren", () => {
+      expect(parse("#(1 2 )")).toEqual([1, 2]);
+    })
+
+    test("unterminated", () => {
+      expect(() => parse("#(1 2")).toThrow(Parser.Unterminated);
+      expect(() => parse("#(1 2 ")).toThrow(Parser.Unterminated);
     })
   })
 

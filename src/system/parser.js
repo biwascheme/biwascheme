@@ -245,6 +245,8 @@ class Parser {
         case " ":
         case "\t":
         case "\n":
+        case "\r":
+        case "\f":
           this.i++;
           break;
 
@@ -285,24 +287,13 @@ class Parser {
   // `#|` must be consumed beforehand
   _skipBlockComment() {
     let level = 1;
-    while (this.i < this.txt.length) {
-      const mEnd = this.match(/\|#/);
-      if (mEnd === null) {
-        break;
-      }
-      // Check nested comment
-      const mBegin = /#\|/.exec(this.txt.slice(this.i, mEnd.index));
-      if (mBegin) {
-        level++;
-        this.i += mBegin.index + "#|".length;
-        continue;
-      } else {
-        this.i += mEnd.index + "|#".length;
-        level--;
-        if (level == 0) {
-          // Found matching `|#` for all `#|`s.
-          return;
-        }
+    let m;
+    while ((m = this.match(/#\||\|#/)) !== null) {
+      this.i += m.index + m[0].length;
+      level += (m[0] == "#|" ? 1 : -1);
+      if (level == 0) {
+        // Found matching `|#` for all `#|`s.
+        return;
       }
     }
     throw new Unterminated("unterminated block comment (`|#` not found)", this.rest());
@@ -369,12 +360,14 @@ class Parser {
   _parseVector() {
     const begin = this.i;
     const arr = [];
-    loop: while (this.i < this.txt.length) {
+    while (true) {
       this._skipAtmosphere();
       switch (this.txt[this.i]) {
+        case undefined:
+          throw new Unterminated("found EOS in vector", this.from(begin));
         case ")":
           this.i++;
-          break loop;
+          return arr;
         case "]":
         case "}":
           throw new BiwaError("extra close paren", this.rest());
@@ -383,7 +376,6 @@ class Parser {
           break;
       }
     }
-    return arr;
   }
 
   // Parse a number prefixed with `#i`, `#b`, etc.
@@ -458,9 +450,9 @@ class Parser {
 
     // Handle deciaml of the form `.123`
     if (base == 10 && s[0] == ".") {
-      const mm = tok.match(/^\.(\d+)([eE][+-]?\d+)?/)
+      const mm = s.match(/^\.(\d+)([eE][+-]?\d+)?/)
       if (mm) {
-        return [parseFloat("0"+mm[0]), tok.substring(mm[0].length)];
+        return [sign * parseFloat("0"+mm[0]), s.substring(mm[0].length)];
       } else {
         return [null, tok];
       }
@@ -570,10 +562,11 @@ class Parser {
 
   // Parse a string literal after the first `"`
   _parseString() {
-    const m = this.match(/^((\\"|[^"])*)"/);
+    const m = this.match(/^((\\[^]|[^"\\])*)"/);
     if (m) {
       this.i += m[0].length;
-      const s = m[1].replaceAll(/\\\s*\n\s*/g, "");
+      // Remove escaped newlines (skipping over `\\`)
+      const s = m[1].replaceAll(/\\\s*\n\s*|\\[^]/g, e => /^\\\s*\n/.test(e) ? "" : e);
       return this._replaceEscapedChars(s);
     } else {
       throw new Unterminated("invalid string literal", this.rest())
@@ -582,7 +575,7 @@ class Parser {
 
   // Parse a symbol enclosed with `|` after the first `|`
   _parseEnclosedSymbol() {
-    const m = this.match(/^((\\\||[^\|])*)\|/);
+    const m = this.match(/^((\\[^]|[^\|\\])*)\|/);
     if (m) {
       this.i += m[0].length;
       return Sym(this._replaceEscapedChars(m[1]));
@@ -591,11 +584,11 @@ class Parser {
     }
   }
 
-  // Replace `\n`, `\t`, `\x1234`, etc. in `s`
+  // Replace `\n`, `\t`, `\x1234;`, etc. in `s`.
+  // Done in one pass so that the character after `\\` is left as is
   _replaceEscapedChars(s) {
-    return s
-      .replaceAll(/\\x([0-9a-f]+);/ig, (_, n) => String.fromCharCode(parseInt(n, 16)))
-      .replaceAll(/\\(.)/g, (_, c) => ESCAPE_SEQUENCES[c] || c);
+    return s.replaceAll(/\\(?:x([0-9a-f]+);|(.))/ig, (_, n, c) =>
+      n ? String.fromCharCode(parseInt(n, 16)) : ESCAPE_SEQUENCES[c] || c);
   }
 
   // Parse a number or an identifier.
