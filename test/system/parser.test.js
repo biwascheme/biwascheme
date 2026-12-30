@@ -400,6 +400,16 @@ describe("Parser", () => {
     })
   })
 
+  describe("decimal without integer part", () => {
+    test("signed", () => {
+      expect(Parser.parse("-.5 +.5 .5 -.5e1")).toEqual([-0.5, 0.5, 0.5, -5]);
+    })
+
+    test("symbols", () => {
+      expect(Parser.parse("- + ... -.a")).toEqual([Sym("-"), Sym("+"), Sym("..."), Sym("-.a")]);
+    })
+  })
+
   describe("Parser.parse", () => {
     test("multiple expressions", () => {
       expect(Parser.parse("1 2 3")).toEqual([1, 2, 3]);
