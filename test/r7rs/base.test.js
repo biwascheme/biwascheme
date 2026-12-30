@@ -80,3 +80,12 @@ describe('11.5 Equivalence predicates', () => {
           (equal? z (list x x))))`).toEqual([true,true]);
   });
 })
+
+describe('4.2.6 Dynamic bindings', () => {
+  test('converter is applied to the initial value', () => {
+    ew("((make-parameter 7 number->string))").toBe('"7"');
+  })
+  test('converter is applied once to the value of parameterize', () => {
+    ew("(let* ((p (make-parameter 1 list)) (x (parameterize ((p 2)) (p)))) (list x (p)))").toBe("((2) (1))");
+  })
+})
